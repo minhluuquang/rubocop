@@ -23,6 +23,15 @@ RSpec.describe RuboCop::Cop::Style::HashConversion, :config do
     RUBY
   end
 
+  it 'reports an offense without autocorrection for a splat argument' do
+    expect_offense(<<~RUBY)
+      Hash[*ary, x]
+      ^^^^^^^^^^^^^ Prefer literal hash to `Hash[arg1, arg2, ...]`.
+    RUBY
+
+    expect_no_corrections
+  end
+
   it 'reports different offense for hash argument Hash[]' do
     expect_offense(<<~RUBY)
       Hash[a: b, c: d]

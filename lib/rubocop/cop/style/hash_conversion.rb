@@ -121,7 +121,7 @@ module RuboCop
         end
 
         def multi_argument(node)
-          if node.arguments.count.odd?
+          if uncorrectable_multi_argument?(node)
             add_offense(node, message: MSG_LITERAL_MULTI_ARG)
           else
             add_offense(node, message: MSG_LITERAL_MULTI_ARG) do |corrector|
@@ -133,6 +133,12 @@ module RuboCop
               end
             end
           end
+        end
+
+        # A splat argument can expand to any number of elements, so the pairs
+        # can't be built statically and the hash literal can't be generated.
+        def uncorrectable_multi_argument?(node)
+          node.arguments.count.odd? || node.arguments.any?(&:splat_type?)
         end
 
         def args_to_hash(args)
