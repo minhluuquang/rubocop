@@ -66,7 +66,7 @@ RSpec.describe RuboCop::Cop::Style::HashLookupMethod, :config do
         RUBY
 
         expect_correction(<<~RUBY)
-          (hash[key])
+          hash&.[](key)
         RUBY
       end
     end

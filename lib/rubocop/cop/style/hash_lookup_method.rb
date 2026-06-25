@@ -85,7 +85,9 @@ module RuboCop
           key = node.first_argument.source
 
           if node.csend_type?
-            corrector.replace(node, "(#{node.receiver.source}[#{key}])")
+            # Preserve the safe navigation: `hash&.fetch(key)` is nil-safe, so the
+            # bracket form must be `hash&.[](key)` rather than `hash[key]`.
+            corrector.replace(node.loc.selector.join(node.source_range.end), "[](#{key})")
           else
             corrector.replace(node.loc.dot.join(node.source_range.end), "[#{key}]")
           end
