@@ -165,11 +165,15 @@ module RuboCop
         end
 
         def inspect_end_of_ruby_code_line_continuation
-          last_line = processed_source.lines[processed_source.ast.last_line - 1]
+          last_line_number = processed_source.ast.last_line
+          last_line = processed_source.lines[last_line_number - 1]
           return unless code_ends_with_continuation?(last_line)
 
-          last_column = last_line.length
-          line_continuation_range = range_between(last_column - 1, last_column)
+          # The backslash is the last character of the line; locate it by the
+          # line's position in the buffer rather than treating the column as an
+          # absolute offset (which corrupts an earlier line in multi-line files).
+          line_range = processed_source.buffer.line_range(last_line_number)
+          line_continuation_range = range_between(line_range.end_pos - 1, line_range.end_pos)
 
           add_offense(line_continuation_range) do |corrector|
             corrector.remove_trailing(line_continuation_range, 1)
