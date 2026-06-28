@@ -184,7 +184,13 @@ module RuboCop
             # Handle English "and", e.g. 'foo and bar ? a : b'
             (child.and_type? && child.semantic_operator?) ||
             # Handle English "not", e.g. 'not foo ? a : b'
-            (child.send_type? && child.prefix_not?)
+            (child.send_type? && child.prefix_not?) ||
+            # Handle modifier `if`/`unless`, e.g. '(foo if bar) ? a : b'
+            modifier_condition?(child)
+        end
+
+        def modifier_condition?(child)
+          child.if_type? && child.modifier_form?
         end
 
         # @!method method_name(node)

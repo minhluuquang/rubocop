@@ -359,6 +359,24 @@ RSpec.describe RuboCop::Cop::Style::TernaryParentheses, :config do
         expect_no_corrections
       end
 
+      it 'registers an offense but does not correct a modifier `if` condition' do
+        expect_offense(<<~RUBY)
+          foo = (a if b) ? a : b
+                ^^^^^^^^^^^^^^^^ Omit parentheses for ternary conditions.
+        RUBY
+
+        expect_no_corrections
+      end
+
+      it 'registers an offense but does not correct a modifier `unless` condition' do
+        expect_offense(<<~RUBY)
+          foo = (a unless b) ? a : b
+                ^^^^^^^^^^^^^^^^^^^^ Omit parentheses for ternary conditions.
+        RUBY
+
+        expect_no_corrections
+      end
+
       it 'registers an offense for defined with variable in condition' do
         expect_offense(<<~RUBY)
           foo = (defined? bar) ? a : b
