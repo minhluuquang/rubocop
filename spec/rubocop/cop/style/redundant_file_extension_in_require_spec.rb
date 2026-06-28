@@ -15,6 +15,23 @@ RSpec.describe RuboCop::Cop::Style::RedundantFileExtensionInRequire, :config do
     RUBY
   end
 
+  it 'does not register an offense when an odd number of backslashes precedes the extension' do
+    expect_no_offenses(<<~'RUBY')
+      require 'foo\.rb'
+    RUBY
+  end
+
+  it 'registers an offense and corrects when an even number of backslashes precedes the extension' do
+    expect_offense(<<~'RUBY')
+      require 'foo\\.rb'
+                    ^^^ Redundant `.rb` file extension detected.
+    RUBY
+
+    expect_correction(<<~'RUBY')
+      require 'foo\\'
+    RUBY
+  end
+
   it 'does not register an offense when requiring filename ending with `.so`' do
     expect_no_offenses(<<~RUBY)
       require 'foo.so'

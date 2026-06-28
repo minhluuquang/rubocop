@@ -41,6 +41,10 @@ module RuboCop
             return unless name_node.value.end_with?('.rb')
 
             extension_range = extension_range(name_node)
+            # Removing the extension would be invalid when an odd number of
+            # backslashes precedes it, as the trailing backslash left behind
+            # would escape the closing string delimiter.
+            return if escaped_extension?(name_node, extension_range)
 
             add_offense(extension_range) do |corrector|
               corrector.remove(extension_range)
@@ -54,6 +58,11 @@ module RuboCop
           end_of_path_string = name_node.source_range.end_pos
 
           range_between(end_of_path_string - 4, end_of_path_string - 1)
+        end
+
+        def escaped_extension?(name_node, extension_range)
+          offset = extension_range.begin_pos - name_node.source_range.begin_pos
+          name_node.source[0...offset][/\\*\z/].length.odd?
         end
       end
     end
