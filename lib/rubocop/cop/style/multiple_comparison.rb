@@ -76,10 +76,13 @@ module RuboCop
           return unless node == root_of_or_node
           return unless nested_comparison?(node)
 
-          return unless (variable, values = find_offending_var(node))
+          return unless (variable, values, skipped = find_offending_var(node))
           return if values.size < comparisons_threshold
 
           range = offense_range(values)
+          # Bail when an allowed method comparison sits between the collected
+          # values: collapsing them into a single `include?` would drop it.
+          return if skipped.any? { |node_part| range.contains?(node_part.source_range) }
 
           add_offense(range) do |corrector|
             elements = values.map(&:source).join(', ')
@@ -94,14 +97,17 @@ module RuboCop
         private
 
         # rubocop:disable Metrics/CyclomaticComplexity, Metrics/PerceivedComplexity
-        def find_offending_var(node, variables = Set.new, values = [])
+        def find_offending_var(node, variables = Set.new, values = [], skipped = [])
           if node.or_type?
-            find_offending_var(node.lhs, variables, values)
-            find_offending_var(node.rhs, variables, values)
+            find_offending_var(node.lhs, variables, values, skipped)
+            find_offending_var(node.rhs, variables, values, skipped)
           elsif simple_double_comparison?(node)
             return
           elsif (var, obj = simple_comparison(node))
-            return if allow_method_comparison? && obj.call_type?
+            if allow_method_comparison? && obj.call_type?
+              skipped << node
+              return
+            end
 
             variables << var
             return if variables.size > 1
@@ -109,7 +115,7 @@ module RuboCop
             values << obj
           end
 
-          [variables.first, values] if variables.any?
+          [variables.first, values, skipped] if variables.any?
         end
         # rubocop:enable Metrics/CyclomaticComplexity, Metrics/PerceivedComplexity
 
