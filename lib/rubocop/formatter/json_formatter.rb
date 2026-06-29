@@ -19,6 +19,10 @@ module RuboCop
         output_hash[:summary][:target_file_count] = target_files.count
       end
 
+      def file_started(file, options)
+        @config = options[:config_store]&.for_file(file)
+      end
+
       def file_finished(file, offenses)
         output_hash[:files] << hash_for_file(file, offenses)
         output_hash[:summary][:offense_count] += offenses.count
@@ -47,7 +51,7 @@ module RuboCop
       end
 
       def hash_for_offense(offense)
-        {
+        offense_hash = {
           severity:    offense.severity.name,
           message:     offense.message,
           cop_name:    offense.cop_name,
@@ -55,6 +59,12 @@ module RuboCop
           correctable: offense.correctable?,
           location:    hash_for_location(offense)
         }
+
+        if (style_guide_url = style_guide_url_for(offense))
+          offense_hash[:style_guide_url] = style_guide_url
+        end
+
+        offense_hash
       end
 
       # TODO: Consider better solution for Offense#real_column.
@@ -73,6 +83,22 @@ module RuboCop
           line:         offense.line,
           column:       offense.real_column
         }
+      end
+
+      private
+
+      def style_guide_url_for(offense)
+        return unless display_style_guide?
+
+        cop_config = @config.for_cop(offense.cop_name)
+        style_guide = cop_config['StyleGuide']
+        return if style_guide.nil? || style_guide.empty?
+
+        Cop::MessageAnnotator.new(@config, offense.cop_name, cop_config, options).urls.first
+      end
+
+      def display_style_guide?
+        @config && (options[:display_style_guide] || @config.for_all_cops['DisplayStyleGuide'])
       end
     end
   end

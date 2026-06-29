@@ -1,5 +1,6 @@
 # frozen_string_literal: true
 
+require 'json'
 require 'open3'
 
 RSpec.describe 'RuboCop::CLI options', :isolated_environment do # rubocop:disable RSpec/DescribeClass
@@ -1313,6 +1314,20 @@ RSpec.describe 'RuboCop::CLI options', :isolated_environment do # rubocop:disabl
                'Do not introduce global variables. ' \
                "(#{style_guide_link}, #{reference_link})"
       expect($stdout.string.lines.to_a[-1]).to eq([output, ''].join("\n"))
+    end
+
+    it 'adds style guide URL to JSON output' do
+      create_file('example1.rb', 'puts 0 ')
+      url = 'https://rubystyle.guide#no-trailing-whitespace'
+
+      expect(cli.run(['--format', 'json', '--display-style-guide', 'example1.rb'])).to eq(1)
+
+      offenses = JSON.parse($stdout.string)['files'].flat_map { |file| file['offenses'] }
+      offense = offenses.find do |json_offense|
+        json_offense['cop_name'] == 'Layout/TrailingWhitespace'
+      end
+
+      expect(offense['style_guide_url']).to eq(url)
     end
   end
 

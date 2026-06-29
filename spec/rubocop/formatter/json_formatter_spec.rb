@@ -1,9 +1,10 @@
 # frozen_string_literal: true
 
 RSpec.describe RuboCop::Formatter::JSONFormatter do
-  subject(:formatter) { described_class.new(output) }
+  subject(:formatter) { described_class.new(output, options) }
 
   let(:output) { StringIO.new }
+  let(:options) { {} }
   let(:files) { %w[/path/to/file1 /path/to/file2] }
   let(:location) do
     source_buffer = Parser::Source::Buffer.new('test', 1)
@@ -139,6 +140,70 @@ RSpec.describe RuboCop::Formatter::JSONFormatter do
         column: 1
       }
       expect(hash[:location]).to eq(location_hash)
+    end
+
+    it 'does not set value for :style_guide_url key' do
+      expect(hash).not_to include(:style_guide_url)
+    end
+
+    context 'when display style guide option is enabled' do
+      let(:options) { { display_style_guide: true } }
+      let(:offense) do
+        RuboCop::Cop::Offense.new(:convention, location, 'This is message', 'Style/Cop', :corrected)
+      end
+      let(:config) do
+        RuboCop::Config.new(
+          'AllCops' => { 'StyleGuideBaseURL' => 'https://rubystyle.guide' },
+          'Style/Cop' => { 'StyleGuide' => '#json-formatter-style-guide-url' }
+        )
+      end
+      let(:config_store) { instance_double(RuboCop::ConfigStore, for_file: config) }
+
+      before do
+        formatter.file_started(files.first, config_store: config_store)
+      end
+
+      it 'sets style guide URL for :style_guide_url key' do
+        expect(hash[:style_guide_url])
+          .to eq('https://rubystyle.guide#json-formatter-style-guide-url')
+      end
+
+      context 'when the cop only has reference URLs' do
+        let(:config) do
+          RuboCop::Config.new(
+            'Style/Cop' => { 'References' => ['https://example.com/reference'] }
+          )
+        end
+
+        it 'does not set value for :style_guide_url key' do
+          expect(hash).not_to include(:style_guide_url)
+        end
+      end
+    end
+
+    context 'when DisplayStyleGuide is enabled in config' do
+      let(:offense) do
+        RuboCop::Cop::Offense.new(:convention, location, 'This is message', 'Style/Cop', :corrected)
+      end
+      let(:config) do
+        RuboCop::Config.new(
+          'AllCops' => {
+            'DisplayStyleGuide' => true,
+            'StyleGuideBaseURL' => 'https://rubystyle.guide'
+          },
+          'Style/Cop' => { 'StyleGuide' => '#json-formatter-config-style-guide-url' }
+        )
+      end
+      let(:config_store) { instance_double(RuboCop::ConfigStore, for_file: config) }
+
+      before do
+        formatter.file_started(files.first, config_store: config_store)
+      end
+
+      it 'sets style guide URL for :style_guide_url key' do
+        expect(hash[:style_guide_url])
+          .to eq('https://rubystyle.guide#json-formatter-config-style-guide-url')
+      end
     end
   end
 
